@@ -61,6 +61,32 @@ import reactor.core.publisher.Flux;
                         sortBy: "gdp:desc"
                     """
             }
+        ),
+        @io.kestra.core.models.annotations.Example(
+            title = "Search documents through an authenticated HTTP proxy",
+            full = true,
+            code = {
+                """
+                    id: typesense_search_proxy
+                    namespace: company.team
+
+                    tasks:
+                      - id: search
+                        type: io.kestra.plugin.typesense.Search
+                        apiKey: "{{ secret('TYPESENSE_API_KEY') }}"
+                        port: 8108
+                        host: typesense.internal
+                        collection: Countries
+                        query: Paris
+                        queryBy: capital
+                        proxy:
+                          type: HTTP
+                          address: proxy.example.com
+                          port: 3128
+                          username: proxy-user
+                          password: "{{ secret('PROXY_PASSWORD') }}"
+                    """
+            }
         )
     }
 )
