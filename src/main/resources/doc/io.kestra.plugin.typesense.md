@@ -6,6 +6,8 @@ Index, search, and manage documents in Typesense from Kestra flows.
 
 Set `host`, `port`, `apiKey`, and `collection` (all required). Set `https: true` for TLS connections. Store secrets in [secrets](https://kestra.io/docs/concepts/secret) and set connection properties on each task.
 
+To reach Typesense through a proxy, set the optional `proxy` block on the task: `type`, `address`, `port`, `username` and `password` (use `{{ secret('PROXY_PASSWORD') }}` for the password). When `address` is set, `type` must be `HTTP` or `SOCKS`; the default `DIRECT` is rejected. Basic authentication (`username`/`password`) works for `HTTP` proxies only. If the proxy answers 407 Proxy Authentication Required, the task fails with an explicit error. A blank `address` means no proxy.
+
 ## Tasks
 
 `DocumentGet` retrieves a single document by `documentId` from the configured `collection`.

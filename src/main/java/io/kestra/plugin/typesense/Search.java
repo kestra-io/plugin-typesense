@@ -12,6 +12,7 @@ import org.typesense.model.SearchParameters;
 import org.typesense.model.SearchResult;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
+import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.property.Property;
@@ -40,7 +41,7 @@ import reactor.core.publisher.Flux;
 )
 @Plugin(
     examples = {
-        @io.kestra.core.models.annotations.Example(
+        @Example(
             title = "Search documents",
             full = true,
             code = {
@@ -62,7 +63,7 @@ import reactor.core.publisher.Flux;
                     """
             }
         ),
-        @io.kestra.core.models.annotations.Example(
+        @Example(
             title = "Search documents through an authenticated HTTP proxy",
             full = true,
             code = {
