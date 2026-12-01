@@ -96,7 +96,7 @@ public abstract class AbstractTypesenseTask extends Task {
             TIMEOUT, context.render(apiKey).as(String.class).orElseThrow()
         );
 
-        OkHttpClient okHttpClient = buildProxyClient(context);
+        var okHttpClient = buildProxyClient(context);
         return okHttpClient == null ? new Client(configuration) : new Client(configuration, okHttpClient);
     }
 
@@ -131,15 +131,14 @@ public abstract class AbstractTypesenseTask extends Task {
             .proxy(new Proxy(rType, new InetSocketAddress(rAddress, rProxyPort)));
 
         if (rType == Proxy.Type.HTTP) {
-            // Always installed so a 407 (plain request or HTTPS CONNECT tunnel) fails with a readable error. A plain
-            // IOException (not java.net.*) is rethrown immediately by the SDK instead of being retried.
+            // Always installed: a 407 (plain or CONNECT) must fail readably; a non-java.net IOException is not retried.
             builder.proxyAuthenticator((route, response) ->
             {
                 // OkHttp's preemptive challenge before any 407: nothing to answer without credentials.
                 if (!hasCredentials && "OkHttp-Preemptive".equals(response.header("Proxy-Authenticate"))) {
                     return null;
                 }
-                // No credentials, or already tried with them: fail instead of looping. Credentials are never included.
+                // No credentials or already tried: fail (never include credentials).
                 if (!hasCredentials || response.request().header("Proxy-Authorization") != null) {
                     throw new IOException(
                         "Proxy authentication failed (HTTP 407) for proxy " + rAddress + ":" + rProxyPort

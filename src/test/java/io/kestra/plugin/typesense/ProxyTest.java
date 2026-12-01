@@ -96,7 +96,7 @@ class ProxyTest extends TypesenseContainer {
         }
 
         try {
-            URI target = exchange.getRequestURI();
+            var target = exchange.getRequestURI();
             if (!target.isAbsolute()) {
                 target = URI.create("http://" + exchange.getRequestHeaders().getFirst("Host") + target);
             }
@@ -193,8 +193,7 @@ class ProxyTest extends TypesenseContainer {
         assertThat(seenAuthHeaders, hasSize(1));
     }
 
-    // JDK HttpServer cannot parse a CONNECT request line (authority-form target), so the tunnel test uses a raw socket
-    // answering 407 to every CONNECT.
+    // JDK HttpServer cannot parse CONNECT, so this test uses a raw socket answering 407.
     @Test
     void should_fail_with_readable_error_when_https_tunnel_is_refused_with_407() throws Exception {
         var connectAuthHeaders = new CopyOnWriteArrayList<String>();
