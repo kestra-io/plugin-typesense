@@ -15,7 +15,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.typesense.api.exceptions.TypesenseError;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -30,8 +29,10 @@ import jakarta.inject.Inject;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @KestraTest
@@ -67,9 +68,8 @@ class ProxyTest extends TypesenseContainer {
 
         if (expectedAuth != null && !expectedAuth.equals(auth)) {
             exchange.getResponseHeaders().add("Proxy-Authenticate", "Basic realm=\"test\"");
-            // The SDK parses error bodies as JSON; an empty or HTML body would surface as a Jackson exception instead.
-            byte[] body = "{\"message\":\"Proxy Authentication Required\"}".getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            byte[] body = "<html><body>407 Proxy Authentication Required</body></html>".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/html");
             exchange.sendResponseHeaders(407, body.length);
             try (OutputStream os = exchange.getResponseBody()) {
                 os.write(body);
@@ -140,17 +140,53 @@ class ProxyTest extends TypesenseContainer {
     }
 
     @Test
-    void should_fail_with_407_when_credentials_are_wrong() throws Exception {
+    void should_fail_with_readable_error_when_credentials_are_wrong() throws Exception {
         insertDocument(buildDocument("France", "Paris", 123456));
         expectedAuth = basic(PROXY_USER, PROXY_PASSWORD);
 
-        TypesenseError error = assertThrows(
-            TypesenseError.class,
-            () -> task(PROXY_USER, "wrong").run(runContextFactory.of(Map.of()))
+        IOException error = assertThrows(
+            IOException.class,
+            () -> task(PROXY_USER, "wrong-password").run(runContextFactory.of(Map.of()))
         );
 
-        assertThat(error.status, is(407));
+        assertThat(error.getMessage(), containsString("HTTP 407"));
+        assertThat(error.getMessage(), containsString("proxy.username"));
+        assertThat(error.getMessage(), not(containsString("wrong-password")));
         assertThat(seenAuthHeaders, hasSize(2));
+    }
+
+    @Test
+    void should_fail_with_readable_error_when_credentials_are_needed_but_not_configured() throws Exception {
+        insertDocument(buildDocument("France", "Paris", 123456));
+        expectedAuth = basic(PROXY_USER, PROXY_PASSWORD);
+
+        IOException error = assertThrows(
+            IOException.class,
+            () -> task(null, null).run(runContextFactory.of(Map.of()))
+        );
+
+        assertThat(error.getMessage(), containsString("HTTP 407"));
+        assertThat(seenAuthHeaders, hasSize(1));
+    }
+
+    @Test
+    void should_fail_when_type_is_left_to_default_direct() {
+        DocumentGet task = DocumentGet.builder()
+            .documentId(Property.ofValue("0"))
+            .apiKey(Property.ofValue(KEY))
+            .port(Property.ofValue(PORT))
+            .host(Property.ofValue(HOST))
+            .collection(Property.ofValue(COLLECTION))
+            .proxy(
+                ProxyConfiguration.builder()
+                    .address(Property.ofValue("127.0.0.1"))
+                    .port(Property.ofValue(3128))
+                    .build()
+            )
+            .build();
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> task.run(runContextFactory.of(Map.of())));
+        assertThat(e.getMessage(), containsString("proxy.type"));
     }
 
     @Test

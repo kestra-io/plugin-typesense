@@ -1,5 +1,6 @@
 package io.kestra.plugin.typesense;
 
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.time.Duration;
@@ -24,6 +25,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import okhttp3.Credentials;
 import okhttp3.OkHttpClient;
+import okhttp3.Response;
 
 @SuperBuilder
 @AllArgsConstructor
@@ -76,7 +78,8 @@ public abstract class AbstractTypesenseTask extends Task {
         title = "Proxy configuration",
         description = "Optional proxy used to reach Typesense; an explicit proxy always takes precedence over JVM proxy settings. "
             + "Basic authentication (`username`/`password`) is supported for `HTTP` proxies only; credentials are not supported for `SOCKS` proxies. "
-            + "A blank `address` or type `DIRECT` (the default) disables the proxy, so set `type` to `HTTP` or `SOCKS`."
+            + "No proxy is used when `proxy` is omitted or `address` is blank; when `address` is set, `type` must be `HTTP` or `SOCKS` (it defaults to `DIRECT`, which is rejected). "
+            + "A 407 from the proxy fails the task with an explicit error."
     )
     @PluginProperty(group = "advanced")
     protected ProxyConfiguration proxy;
@@ -110,7 +113,7 @@ public abstract class AbstractTypesenseTask extends Task {
 
         Proxy.Type type = context.render(proxy.getType()).as(Proxy.Type.class).orElse(Proxy.Type.HTTP);
         if (type == Proxy.Type.DIRECT) {
-            return null;
+            throw new IllegalArgumentException("`proxy.type` must be HTTP or SOCKS when `proxy.address` is set");
         }
 
         Integer proxyPort = context.render(proxy.getPort()).as(Integer.class).orElse(null);
@@ -124,7 +127,20 @@ public abstract class AbstractTypesenseTask extends Task {
         OkHttpClient.Builder builder = new OkHttpClient.Builder()
             .connectTimeout(TIMEOUT)
             .readTimeout(TIMEOUT)
-            .proxy(new Proxy(type, new InetSocketAddress(address, proxyPort)));
+            .proxy(new Proxy(type, new InetSocketAddress(address, proxyPort)))
+            // Plain IOException (not java.net.*) so ApiCall rethrows it instead of retrying; credentials are never included.
+            .addInterceptor(chain ->
+            {
+                Response response = chain.proceed(chain.request());
+                if (response.code() == 407) {
+                    response.close();
+                    throw new IOException(
+                        "Proxy authentication failed (HTTP 407) for proxy " + address + ":" + proxyPort
+                            + "; check `proxy.username` and `proxy.password`"
+                    );
+                }
+                return response;
+            });
 
         if (username != null && !username.isBlank()) {
             if (type == Proxy.Type.HTTP) {
