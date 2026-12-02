@@ -12,6 +12,7 @@ import org.typesense.model.SearchParameters;
 import org.typesense.model.SearchResult;
 
 import io.kestra.core.exceptions.IllegalVariableEvaluationException;
+import io.kestra.core.models.annotations.Example;
 import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.property.Property;
@@ -40,7 +41,7 @@ import reactor.core.publisher.Flux;
 )
 @Plugin(
     examples = {
-        @io.kestra.core.models.annotations.Example(
+        @Example(
             title = "Search documents",
             full = true,
             code = {
@@ -59,6 +60,32 @@ import reactor.core.publisher.Flux;
                         queryBy: capital
                         filter: "countryName: [France, England]"
                         sortBy: "gdp:desc"
+                    """
+            }
+        ),
+        @Example(
+            title = "Search documents through an authenticated HTTP proxy",
+            full = true,
+            code = {
+                """
+                    id: typesense_search_proxy
+                    namespace: company.team
+
+                    tasks:
+                      - id: search
+                        type: io.kestra.plugin.typesense.Search
+                        apiKey: "{{ secret('TYPESENSE_API_KEY') }}"
+                        port: 8108
+                        host: typesense.internal
+                        collection: Countries
+                        query: Paris
+                        queryBy: capital
+                        proxy:
+                          type: HTTP
+                          address: proxy.example.com
+                          port: 3128
+                          username: proxy-user
+                          password: "{{ secret('PROXY_PASSWORD') }}"
                     """
             }
         )
