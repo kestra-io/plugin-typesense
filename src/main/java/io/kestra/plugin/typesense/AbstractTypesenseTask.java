@@ -1,6 +1,7 @@
 package io.kestra.plugin.typesense;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.time.Duration;
@@ -81,7 +82,7 @@ public abstract class AbstractTypesenseTask extends Task {
             No proxy is used when `proxy` is omitted or `address` is blank; when `address` is set, `type` must be `HTTP` or `SOCKS` (it defaults to `DIRECT`, which is rejected). \
             A 407 from the proxy fails the task with an explicit error."""
     )
-    @PluginProperty(group = "advanced")
+    @PluginProperty(group = "connection")
     protected ProxyConfiguration proxy;
 
     protected Client getClient(RunContext context) throws IllegalVariableEvaluationException {
@@ -146,7 +147,7 @@ public abstract class AbstractTypesenseTask extends Task {
                     );
                 }
                 return response.request().newBuilder()
-                    .header("Proxy-Authorization", Credentials.basic(rUsername, rPassword))
+                    .header("Proxy-Authorization", Credentials.basic(rUsername, rPassword, StandardCharsets.UTF_8))
                     .build();
             });
         } else if (hasCredentials) {

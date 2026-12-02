@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import io.kestra.core.utils.IdUtils;
 import io.kestra.core.http.client.configurations.ProxyConfiguration;
 import io.kestra.core.junit.annotations.KestraTest;
 import io.kestra.core.models.executions.LogEntry;
@@ -129,7 +130,7 @@ class ProxyTest extends TypesenseContainer {
 
     private DocumentGet task(ProxyConfiguration proxy, boolean https) {
         return DocumentGet.builder()
-            .id("typesense-proxy")
+            .id("typesense-proxy-" + IdUtils.create())
             .type(DocumentGet.class.getName())
             .documentId(Property.ofValue("0"))
             .apiKey(Property.ofValue(KEY))
