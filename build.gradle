@@ -55,7 +55,7 @@ dependencies {
     implementation 'org.typesense:typesense-java:2.1.0'
     // okhttp is a runtime-only dependency of typesense-java; its types are needed to configure the proxy.
     // Keep this version in sync with the one typesense-java declares.
-    compileOnly 'com.squareup.okhttp3:okhttp:4.10.0'
+    compileOnly 'com.squareup.okhttp3:okhttp:5.5.1'
 }
 
 
